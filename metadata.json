@@ -1,0 +1,6 @@
+{
+  "name": "Cel-Car Funilaria & Pintura — Orçamentos",
+  "description": "Sistema de orçamentos para oficina de funilaria, pintura e peças com vistoria interativa, análise por foto com IA, consulta de preço de mercado, assinaturas digitais, PDF A4 e envio pelo WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
