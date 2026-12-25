@@ -41,6 +41,7 @@ import { WhatsAppModal } from './components/WhatsAppModal';
 import { HistoryView } from './components/HistoryView';
 import { DashboardView } from './components/DashboardView';
 import { SettingsView } from './components/SettingsView';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
 type TabKey = 'orcamento' | 'vistoria' | 'historico' | 'painel' | 'oficina';
 
@@ -527,6 +528,8 @@ export default function App() {
                   <FileText className="h-3.5 w-3.5" />
                   Gerar PDF A4
                 </button>
+
+                <PWAInstallButton compact />
               </div>
             </div>
 
@@ -1487,15 +1490,20 @@ export default function App() {
 
       {/* Quiet minimal footer */}
       <footer className="border-t border-slate-200 bg-white py-5 px-4 sm:px-6 no-print">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <span>
             {settings.nome} · CNPJ {settings.cnpj}
           </span>
-          <span>
-            {settings.endereco} · {settings.telefone}
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span>
+              {settings.endereco} · {settings.telefone}
+            </span>
+            <PWAInstallButton compact />
+          </div>
         </div>
       </footer>
+
+      <OfflineIndicator />
 
       {/* WhatsApp share modal */}
       {whatsAppQuote && (
