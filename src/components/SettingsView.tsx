@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Save } from 'lucide-react';
+import { Check, ExternalLink, Save } from 'lucide-react';
 import { DEFAULT_SETTINGS, type WorkshopSettings } from '../types';
+import { getSafePortfolioUrl } from '../lib/calc';
 
 interface SettingsViewProps {
   settings: WorkshopSettings;
@@ -128,6 +129,30 @@ export function SettingsView({ settings, onSave }: SettingsViewProps) {
             />
           </div>
           <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              Horário de atendimento
+            </label>
+            <input
+              type="text"
+              value={form.horarioAtendimento}
+              onChange={(e) => update('horarioAtendimento', e.target.value)}
+              placeholder="Seg à Sex, 8h30 às 17h30"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              Prazo de retorno no atendimento
+            </label>
+            <input
+              type="text"
+              value={form.prazoRetorno}
+              onChange={(e) => update('prazoRetorno', e.target.value)}
+              placeholder="Retorno em até 24h úteis"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+          <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">E-mail</label>
             <input
               type="email"
@@ -144,6 +169,40 @@ export function SettingsView({ settings, onSave }: SettingsViewProps) {
               onChange={(e) => update('instagram', e.target.value)}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
+          </div>
+          <div className="sm:col-span-2">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-medium text-slate-600">
+                Link do portfólio / álbum de fotos (público)
+              </label>
+              {getSafePortfolioUrl(form.portfolioUrl) && (
+                <a
+                  href={getSafePortfolioUrl(form.portfolioUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#C81E1E] hover:underline"
+                >
+                  Testar link
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+            <input
+              type="url"
+              value={form.portfolioUrl}
+              onChange={(e) => update('portfolioUrl', e.target.value)}
+              placeholder="https://photos.app.goo.gl/..."
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+            {form.portfolioUrl.includes('photos.google.com/search/') ? (
+              <p className="mt-1.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Atenção: links <span className="font-mono">/search/</span> do Google Fotos são privados da sua conta e não abrem para o cliente. Crie um álbum em <strong>Compartilhar → Criar link</strong> (<span className="font-mono">photos.app.goo.gl/...</span>) para funcionar em qualquer celular.
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-slate-500">
+                Cole o link compartilhado do álbum (ex.: Google Fotos). Ele habilita o botão <strong>Portfólio</strong> e entra automaticamente nas mensagens de WhatsApp para o cliente.
+              </p>
+            )}
           </div>
         </div>
       </div>

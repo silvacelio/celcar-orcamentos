@@ -165,6 +165,20 @@ export function normalizePhoneForWhatsApp(phone: string): string {
   return digits;
 }
 
+export function getSafePortfolioUrl(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
 export function buildWhatsAppMessage(
   quote: QuoteRecord,
   settings: WorkshopSettings,
@@ -237,6 +251,11 @@ export function buildWhatsAppMessage(
 
   if (target === 'cliente' && settings.chavePix) {
     lines.push(`*Chave PIX:* ${settings.chavePix}`);
+  }
+
+  const portfolioUrl = target === 'cliente' ? getSafePortfolioUrl(settings.portfolioUrl) : '';
+  if (portfolioUrl) {
+    lines.push('', `*Veja alguns de nossos trabalhos:* ${portfolioUrl}`);
   }
 
   lines.push(

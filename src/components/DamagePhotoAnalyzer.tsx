@@ -31,6 +31,7 @@ const GRAV_LABEL: Record<string, string> = {
 
 export function DamagePhotoAnalyzer({ veiculo, onAddItems }: DamagePhotoAnalyzerProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [mimeType, setMimeType] = useState<string>('image/jpeg');
   const [observacao, setObservacao] = useState('');
@@ -44,17 +45,45 @@ export function DamagePhotoAnalyzer({ veiculo, onAddItems }: DamagePhotoAnalyzer
       setError('Selecione um arquivo de imagem (JPG, PNG ou WebP).');
       return;
     }
-    if (file.size > 6 * 1024 * 1024) {
-      setError('A imagem deve ter no máximo 6 MB.');
+    if (file.size > 15 * 1024 * 1024) {
+      setError('A imagem deve ter no máximo 15 MB.');
       return;
     }
     setError('');
     setResult(null);
-    setMimeType(file.type || 'image/jpeg');
 
     const reader = new FileReader();
     reader.onload = () => {
-      setPreviewUrl(String(reader.result || ''));
+      const rawDataUrl = String(reader.result || '');
+      // Compress large smartphone photos so uploads stay fast and well under Vercel limits
+      if (file.size <= 1.2 * 1024 * 1024) {
+        setMimeType(file.type || 'image/jpeg');
+        setPreviewUrl(rawDataUrl);
+        return;
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1400;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setMimeType(file.type || 'image/jpeg');
+          setPreviewUrl(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setMimeType('image/jpeg');
+        setPreviewUrl(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => {
+        setMimeType(file.type || 'image/jpeg');
+        setPreviewUrl(rawDataUrl);
+      };
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -137,23 +166,43 @@ export function DamagePhotoAnalyzer({ veiculo, onAddItems }: DamagePhotoAnalyzer
         {/* Upload / preview column */}
         <div className="lg:col-span-5 flex flex-col gap-3">
           {!previewUrl ? (
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
+            <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
                 const file = e.dataTransfer.files?.[0];
                 if (file) readFile(file);
               }}
-              className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-4 py-10 text-center transition-colors hover:border-slate-400 hover:bg-slate-50 cursor-pointer"
+              className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-4 py-8 text-center transition-colors hover:border-slate-400"
             >
               <Upload className="h-6 w-6 text-slate-500" />
-              <p className="text-sm font-medium text-slate-800">
-                Clique ou arraste uma foto da avaria
-              </p>
-              <p className="text-xs text-slate-500">JPG, PNG ou WebP até 6 MB</p>
-            </button>
+              <div>
+                <p className="text-sm font-medium text-slate-800">
+                  Envie uma foto ou tire na hora
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  JPG, PNG ou WebP · fotos grandes são otimizadas automaticamente
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E1E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#A61B1B] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Tirar foto
+                </button>
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Galeria / arquivo
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
               <img
@@ -176,8 +225,22 @@ export function DamagePhotoAnalyzer({ veiculo, onAddItems }: DamagePhotoAnalyzer
             </div>
           )}
 
+          {/* Gallery / file upload (no capture attribute) */}
           <input
             ref={inputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) readFile(file);
+              e.target.value = '';
+            }}
+          />
+
+          {/* Rear camera capture */}
+          <input
+            ref={cameraInputRef}
             type="file"
             accept="image/*"
             capture="environment"

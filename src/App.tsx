@@ -3,6 +3,7 @@ import {
   Check,
   ExternalLink,
   FileText,
+  Images,
   Loader2,
   MessageCircle,
   Plus,
@@ -32,6 +33,7 @@ import {
   formatBRL,
   formatDateTimeBR,
   generateQuoteNumber,
+  getSafePortfolioUrl,
 } from './lib/calc';
 import { generateQuotePDF } from './lib/pdf';
 import { SignaturePad } from './components/SignaturePad';
@@ -41,9 +43,10 @@ import { WhatsAppModal } from './components/WhatsAppModal';
 import { HistoryView } from './components/HistoryView';
 import { DashboardView } from './components/DashboardView';
 import { SettingsView } from './components/SettingsView';
+import { AtendimentoView } from './components/AtendimentoView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
-type TabKey = 'orcamento' | 'vistoria' | 'historico' | 'painel' | 'oficina';
+type TabKey = 'orcamento' | 'vistoria' | 'atendimento' | 'historico' | 'painel' | 'oficina';
 
 const LS_DRAFT = 'celcar_orcamento_draft_v2';
 const LS_SETTINGS = 'celcar_settings_v2';
@@ -67,6 +70,21 @@ function loadSettings(): WorkshopSettings {
     const merged: WorkshopSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
     if (merged.responsavelPadrao === 'Marcelo Silva') {
       merged.responsavelPadrao = 'Celio Evangelista';
+    }
+    if (merged.endereco === 'Rua da Oficina, 120 — Centro') {
+      merged.endereco = DEFAULT_SETTINGS.endereco;
+    }
+    if (merged.telefone === '(11) 99999-0000') {
+      merged.telefone = DEFAULT_SETTINGS.telefone;
+    }
+    if (merged.whatsappEscritorio === '5511999990000') {
+      merged.whatsappEscritorio = DEFAULT_SETTINGS.whatsappEscritorio;
+    }
+    if (merged.cnpj === '00.000.000/0001-00') {
+      merged.cnpj = DEFAULT_SETTINGS.cnpj;
+    }
+    if (merged.chavePix === '00.000.000/0001-00') {
+      merged.chavePix = DEFAULT_SETTINGS.chavePix;
     }
     return merged;
   } catch {
@@ -159,6 +177,11 @@ export default function App() {
   const totals = useMemo(
     () => computeQuoteTotals(quote, settings.descontoPixPercent),
     [quote, settings.descontoPixPercent]
+  );
+
+  const portfolioUrl = useMemo(
+    () => getSafePortfolioUrl(settings.portfolioUrl),
+    [settings.portfolioUrl]
   );
 
   const handleSaveSettings = (next: WorkshopSettings) => {
@@ -374,6 +397,7 @@ export default function App() {
   const navItems: Array<{ key: TabKey; label: string }> = [
     { key: 'orcamento', label: 'Orçamento' },
     { key: 'vistoria', label: 'Vistoria' },
+    { key: 'atendimento', label: 'Atendimento' },
     { key: 'historico', label: 'Histórico' },
     { key: 'painel', label: 'Painel' },
     { key: 'oficina', label: 'Oficina' },
@@ -517,6 +541,18 @@ export default function App() {
                   WhatsApp
                 </button>
 
+                {portfolioUrl && (
+                  <a
+                    href={portfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0"
+                  >
+                    <Images className="h-3.5 w-3.5 text-[#C81E1E]" />
+                    Portfólio
+                  </a>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -590,7 +626,7 @@ export default function App() {
                             cliente: { ...prev.cliente, telefone: e.target.value },
                           }))
                         }
-                        placeholder="(11) 99999-0000"
+                        placeholder="(21) 99999-0000"
                         className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm focus:border-slate-900 focus:outline-none"
                       />
                     </div>
@@ -1468,6 +1504,27 @@ export default function App() {
           />
         )}
 
+        {/* === ATENDIMENTO TAB === */}
+        {activeTab === 'atendimento' && (
+          <AtendimentoView
+            settings={settings}
+            onStartQuoteFromChat={(suggestedItems) => {
+              if (suggestedItems.length > 0) {
+                setQuote((prev) => ({
+                  ...prev,
+                  itens: [...prev.itens, ...suggestedItems],
+                }));
+                showToast(
+                  `${suggestedItems.length} item(ns) sugerido(s) do atendimento adicionado(s).`
+                );
+              } else {
+                showToast('Aba de orçamento aberta para preenchimento.', 'info');
+              }
+              setActiveTab('orcamento');
+            }}
+          />
+        )}
+
         {/* === PAINEL TAB === */}
         {activeTab === 'painel' && (
           <DashboardView
@@ -1495,6 +1552,16 @@ export default function App() {
             {settings.nome} · CNPJ {settings.cnpj}
           </span>
           <div className="flex flex-wrap items-center gap-3">
+            {portfolioUrl && (
+              <a
+                href={portfolioUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-slate-700 hover:text-[#C81E1E] transition-colors"
+              >
+                Portfólio de serviços
+              </a>
+            )}
             <span>
               {settings.endereco} · {settings.telefone}
             </span>

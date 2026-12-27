@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, Loader2, MessageSquareText, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Images, Loader2, MessageSquareText, X } from 'lucide-react';
 import type { QuoteRecord, WorkshopSettings } from '../types';
-import { buildWhatsAppMessage, normalizePhoneForWhatsApp } from '../lib/calc';
+import { buildWhatsAppMessage, getSafePortfolioUrl, normalizePhoneForWhatsApp } from '../lib/calc';
 
 interface WhatsAppModalProps {
   open: boolean;
@@ -64,6 +64,8 @@ export function WhatsAppModal({ open, onClose, quote, settings }: WhatsAppModalP
   const waHref = phone
     ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
     : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+  const portfolioUrl = getSafePortfolioUrl(settings.portfolioUrl);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]">
@@ -142,7 +144,7 @@ export function WhatsAppModal({ open, onClose, quote, settings }: WhatsAppModalP
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ''))}
-              placeholder="5511999990000"
+              placeholder="5521999990000"
               className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
           </div>
@@ -167,6 +169,17 @@ export function WhatsAppModal({ open, onClose, quote, settings }: WhatsAppModalP
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50 px-5 py-3.5">
+          {portfolioUrl && (
+            <a
+              href={portfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mr-auto inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-[#C81E1E] transition-colors"
+            >
+              <Images className="h-3.5 w-3.5" />
+              Abrir portfólio
+            </a>
+          )}
           <button
             type="button"
             onClick={handleCopy}

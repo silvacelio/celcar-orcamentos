@@ -93,8 +93,11 @@ export interface WorkshopSettings {
   telefone: string;
   whatsappEscritorio: string;
   endereco: string;
+  horarioAtendimento: string;
+  prazoRetorno: string;
   email: string;
   instagram: string;
+  portfolioUrl: string;
   chavePix: string;
   responsavelPadrao: string;
   validadeDiasPadrao: number;
@@ -232,13 +235,16 @@ export const STATUS_META: Record<
 export const DEFAULT_SETTINGS: WorkshopSettings = {
   nome: 'Cel-Car Funilaria & Pintura',
   razaoSocial: 'Cel-Car Oficina de Funilaria e Pintura Ltda.',
-  cnpj: '00.000.000/0001-00',
-  telefone: '(11) 99999-0000',
-  whatsappEscritorio: '5511999990000',
-  endereco: 'Rua da Oficina, 120 — Centro',
+  cnpj: '35.497.152/0001-26',
+  telefone: '(21) 99469-6822',
+  whatsappEscritorio: '5521994696822',
+  endereco: 'Rua José dos Reis, 2047 — Inhaúma, RJ',
+  horarioAtendimento: 'Seg à Sex, 8h30 às 17h30',
+  prazoRetorno: 'Retorno em até 24h úteis',
   email: 'contato@celcarfunilaria.com.br',
   instagram: '@celcarfunilaria',
-  chavePix: '00.000.000/0001-00',
+  portfolioUrl: '',
+  chavePix: '35.497.152/0001-26',
   responsavelPadrao: 'Celio Evangelista',
   validadeDiasPadrao: 10,
   descontoPixPercent: 5,
