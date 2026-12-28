@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileText,
   Images,
   Loader2,
@@ -67,7 +70,8 @@ function loadSettings(): WorkshopSettings {
   try {
     const raw = localStorage.getItem(LS_SETTINGS);
     if (!raw) return DEFAULT_SETTINGS;
-    const merged: WorkshopSettings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw) as Partial<WorkshopSettings>;
+    const merged: WorkshopSettings = { ...DEFAULT_SETTINGS, ...parsed };
     if (merged.responsavelPadrao === 'Marcelo Silva') {
       merged.responsavelPadrao = 'Celio Evangelista';
     }
@@ -83,8 +87,17 @@ function loadSettings(): WorkshopSettings {
     if (merged.cnpj === '00.000.000/0001-00') {
       merged.cnpj = DEFAULT_SETTINGS.cnpj;
     }
-    if (merged.chavePix === '00.000.000/0001-00') {
+    if (
+      merged.chavePix === '00.000.000/0001-00' ||
+      merged.chavePix === '35.497.152/0001-26'
+    ) {
       merged.chavePix = DEFAULT_SETTINGS.chavePix;
+    }
+    if (parsed.mostrarCondicoesPagamento === undefined) {
+      merged.mostrarCondicoesPagamento = false;
+      if (merged.descontoPixPercent === 5) {
+        merged.descontoPixPercent = 0;
+      }
     }
     return merged;
   } catch {
@@ -129,6 +142,7 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [lookingUpId, setLookingUpId] = useState<string | null>(null);
   const [whatsAppQuote, setWhatsAppQuote] = useState<QuoteRecord | null>(null);
+  const [showPaymentOptions, setShowPaymentOptions] = useState<boolean>(false);
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'info' | 'err' } | null>(null);
   const [lastDraftSavedAt, setLastDraftSavedAt] = useState<string>('');
 
@@ -1305,28 +1319,82 @@ export default function App() {
                     </div>
                   ) : (
                     totals.totalFinal > 0 && (
-                      <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 p-3 space-y-1.5 text-xs">
-                        {settings.descontoPixPercent > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-slate-600">
-                              À vista no PIX (-{settings.descontoPixPercent}%)
-                            </span>
-                            <span className="font-mono tabular-nums font-semibold text-emerald-700">
-                              {formatBRL(totals.valorPixComDesconto)}
-                            </span>
+                      <div className="space-y-2">
+                        {!settings.mostrarCondicoesPagamento && (
+                          <button
+                            type="button"
+                            onClick={() => setShowPaymentOptions((v) => !v)}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+                          >
+                            {showPaymentOptions ? (
+                              <>
+                                <EyeOff className="h-3.5 w-3.5" />
+                                Ocultar opções de PIX / cartão
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3.5 w-3.5" />
+                                Mostrar opções de PIX / cartão
+                              </>
+                            )}
+                          </button>
+                        )}
+                        {(settings.mostrarCondicoesPagamento || showPaymentOptions) && (
+                          <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 p-3 space-y-1.5 text-xs">
+                            {settings.chavePix && (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-slate-600">Chave PIX</span>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      await navigator.clipboard.writeText(settings.chavePix);
+                                      showToast('Chave PIX copiada!', 'info');
+                                    } catch {
+                                      showToast(`Chave PIX: ${settings.chavePix}`, 'info');
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 font-mono tabular-nums font-medium text-slate-900 hover:text-[#C81E1E] cursor-pointer"
+                                  title="Copiar chave PIX"
+                                >
+                                  {settings.chavePix}
+                                  <Copy className="h-3 w-3" />
+                                </button>
+                              </div>
+                            )}
+                            {settings.descontoPixPercent > 0 && (
+                              <div className="flex justify-between">
+                                <span className="text-slate-600">
+                                  À vista no PIX (-{settings.descontoPixPercent}%)
+                                </span>
+                                <span className="font-mono tabular-nums font-semibold text-emerald-700">
+                                  {formatBRL(totals.valorPixComDesconto)}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex justify-between">
+                              <span className="text-slate-600">
+                                Cartão em{' '}
+                                {quote.parcelas > 1
+                                  ? `${quote.parcelas}x`
+                                  : settings.parcelasSemJuros > 1
+                                  ? `${settings.parcelasSemJuros}x sem juros`
+                                  : '1x'}
+                              </span>
+                              <span className="font-mono tabular-nums font-medium text-slate-900">
+                                {formatBRL(
+                                  totals.totalFinal /
+                                    (quote.parcelas > 1
+                                      ? quote.parcelas
+                                      : settings.parcelasSemJuros > 1
+                                      ? settings.parcelasSemJuros
+                                      : 1)
+                                )}
+                                /mês
+                              </span>
+                            </div>
                           </div>
                         )}
-                        <div className="flex justify-between">
-                          <span className="text-slate-600">
-                            Cartão em {quote.parcelas > 1 ? `${quote.parcelas}x` : '3x sem juros'}
-                          </span>
-                          <span className="font-mono tabular-nums font-medium text-slate-900">
-                            {formatBRL(
-                              totals.totalFinal / (quote.parcelas > 1 ? quote.parcelas : 3)
-                            )}
-                            /mês
-                          </span>
-                        </div>
                       </div>
                     )
                   )}

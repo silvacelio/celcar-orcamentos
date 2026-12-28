@@ -219,6 +219,7 @@ export function SettingsView({ settings, onSave }: SettingsViewProps) {
               type="text"
               value={form.chavePix}
               onChange={(e) => update('chavePix', e.target.value)}
+              placeholder="21994696822"
               className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
           </div>
@@ -237,6 +238,19 @@ export function SettingsView({ settings, onSave }: SettingsViewProps) {
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">
+              Parcelas sem juros
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={12}
+              value={form.parcelasSemJuros}
+              onChange={(e) => update('parcelasSemJuros', Math.max(0, Number(e.target.value) || 0))}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono tabular-nums text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
               Validade padrão (dias)
             </label>
             <input
@@ -248,6 +262,22 @@ export function SettingsView({ settings, onSave }: SettingsViewProps) {
               className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono tabular-nums text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
           </div>
+          <label className="sm:col-span-2 lg:col-span-3 flex items-start gap-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(form.mostrarCondicoesPagamento)}
+              onChange={(e) => update('mostrarCondicoesPagamento', e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#C81E1E] shrink-0"
+            />
+            <span>
+              <strong className="font-semibold text-slate-900">
+                Mostrar opções de PIX e cartão automaticamente
+              </strong>
+              <span className="block text-slate-500 mt-0.5">
+                Desmarcado por padrão: o orçamento, o PDF e o WhatsApp mostram só o valor cheio. Se o cliente perguntar, você pode abrir com um clique na tela do orçamento ou no modal do WhatsApp.
+              </span>
+            </span>
+          </label>
         </div>
 
         <div>

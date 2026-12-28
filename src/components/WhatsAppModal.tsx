@@ -12,6 +12,7 @@ interface WhatsAppModalProps {
 
 export function WhatsAppModal({ open, onClose, quote, settings }: WhatsAppModalProps) {
   const [target, setTarget] = useState<'cliente' | 'escritorio'>('cliente');
+  const [includePayment, setIncludePayment] = useState(Boolean(settings.mostrarCondicoesPagamento));
   const [message, setMessage] = useState('');
   const [phone, setPhone] = useState('');
   const [copied, setCopied] = useState(false);
@@ -20,15 +21,20 @@ export function WhatsAppModal({ open, onClose, quote, settings }: WhatsAppModalP
 
   useEffect(() => {
     if (!open) return;
+    setIncludePayment(Boolean(settings.mostrarCondicoesPagamento));
+  }, [open, settings.mostrarCondicoesPagamento]);
+
+  useEffect(() => {
+    if (!open) return;
     setError('');
     setCopied(false);
-    setMessage(buildWhatsAppMessage(quote, settings, target));
+    setMessage(buildWhatsAppMessage(quote, settings, target, includePayment));
     setPhone(
       target === 'cliente'
         ? normalizePhoneForWhatsApp(quote.cliente.telefone)
         : normalizePhoneForWhatsApp(settings.whatsappEscritorio || settings.telefone)
     );
-  }, [open, target, quote, settings]);
+  }, [open, target, includePayment, quote, settings]);
 
   if (!open) return null;
 
@@ -135,6 +141,18 @@ export function WhatsAppModal({ open, onClose, quote, settings }: WhatsAppModalP
               Refinar texto
             </button>
           </div>
+
+          {target === 'cliente' && (
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includePayment}
+                onChange={(e) => setIncludePayment(e.target.checked)}
+                className="h-3.5 w-3.5 accent-[#C81E1E]"
+              />
+              Incluir chave PIX e condições de cartão nesta mensagem
+            </label>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">

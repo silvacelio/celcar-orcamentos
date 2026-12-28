@@ -112,7 +112,7 @@ export interface QuoteTotals {
 
 export function computeQuoteTotals(
   quote: QuoteRecord,
-  descontoPixPercent = 5
+  descontoPixPercent = 0
 ): QuoteTotals {
   let subtotalPecas = 0;
   let subtotalServicos = 0;
@@ -182,7 +182,8 @@ export function getSafePortfolioUrl(raw?: string): string {
 export function buildWhatsAppMessage(
   quote: QuoteRecord,
   settings: WorkshopSettings,
-  target: 'cliente' | 'escritorio'
+  target: 'cliente' | 'escritorio',
+  includePaymentDetails = settings.mostrarCondicoesPagamento
 ): string {
   const totals = computeQuoteTotals(quote, settings.descontoPixPercent);
   const veiculoStr = [quote.veiculo.marca, quote.veiculo.modelo, quote.veiculo.ano]
@@ -237,9 +238,16 @@ export function buildWhatsAppMessage(
   if (quote.tipoAtendimento === 'seguradora') {
     lines.push(`Franquia (cliente): *${formatBRL(totals.valorClientePaga)}*`);
     lines.push(`Cobertura seguradora: ${formatBRL(totals.valorCoberturaSeguradora)}`);
-  } else if (settings.descontoPixPercent > 0 && totals.totalFinal > 0) {
+  } else if (includePaymentDetails && settings.descontoPixPercent > 0 && totals.totalFinal > 0) {
     lines.push(
       `PIX à vista (${settings.descontoPixPercent}% desc.): *${formatBRL(totals.valorPixComDesconto)}*`
+    );
+  }
+
+  if (includePaymentDetails && quote.tipoAtendimento !== 'seguradora' && settings.parcelasSemJuros > 1 && totals.totalFinal > 0) {
+    const parc = quote.parcelas > 1 ? quote.parcelas : settings.parcelasSemJuros;
+    lines.push(
+      `Cartão em até ${parc}x${parc <= settings.parcelasSemJuros ? ' sem juros' : ''}: ${formatBRL(totals.totalFinal / parc)}/mês`
     );
   }
 
@@ -249,7 +257,7 @@ export function buildWhatsAppMessage(
     `*Validade:* ${quote.validadeDias} dias (até ${validadeData})`
   );
 
-  if (target === 'cliente' && settings.chavePix) {
+  if (target === 'cliente' && includePaymentDetails && settings.chavePix) {
     lines.push(`*Chave PIX:* ${settings.chavePix}`);
   }
 

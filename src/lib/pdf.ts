@@ -263,7 +263,12 @@ export function generateQuotePDF(quote: QuoteRecord, settings: WorkshopSettings)
   const sumX = margin + leftColWidth + 6;
   doc.setFillColor(...lightBg);
   doc.setDrawColor(...border);
-  const boxHeight = quote.tipoAtendimento === 'seguradora' ? 40 : 35;
+  const showPixRow =
+    quote.tipoAtendimento !== 'seguradora' &&
+    settings.mostrarCondicoesPagamento &&
+    settings.descontoPixPercent > 0;
+  const boxHeight =
+    quote.tipoAtendimento === 'seguradora' ? 40 : showPixRow ? 35 : 29;
   doc.roundedRect(sumX, y, summaryWidth, boxHeight, 1.5, 1.5, 'FD');
 
   let sy = y + 6;
@@ -289,7 +294,7 @@ export function generateQuotePDF(quote: QuoteRecord, settings: WorkshopSettings)
   if (quote.tipoAtendimento === 'seguradora') {
     drawSumRow('Franquia (cliente)', formatBRL(totals.valorClientePaga), false, accent);
     drawSumRow('Cobertura seguradora', formatBRL(totals.valorCoberturaSeguradora), false, muted);
-  } else if (settings.descontoPixPercent > 0) {
+  } else if (showPixRow) {
     drawSumRow(
       `PIX à vista (-${settings.descontoPixPercent}%)`,
       formatBRL(totals.valorPixComDesconto),
@@ -304,11 +309,16 @@ export function generateQuotePDF(quote: QuoteRecord, settings: WorkshopSettings)
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.2);
   doc.setTextColor(...primary);
-  doc.text(
-    `Prazo estimado: ${quote.prazoDias} dias úteis   ·   Forma de pagamento: ${quote.formaPagamento.toUpperCase()}${quote.formaPagamento === 'cartao' && quote.parcelas > 1 ? ` (${quote.parcelas}x de ${formatBRL(totals.totalFinal / quote.parcelas)})` : ''}   ·   Chave PIX: ${settings.chavePix || '—'}`,
-    margin,
-    y
-  );
+  const paymentMetaParts = [`Prazo estimado: ${quote.prazoDias} dias úteis`];
+  if (settings.mostrarCondicoesPagamento) {
+    paymentMetaParts.push(
+      `Forma de pagamento: ${quote.formaPagamento.toUpperCase()}${quote.formaPagamento === 'cartao' && quote.parcelas > 1 ? ` (${quote.parcelas}x de ${formatBRL(totals.totalFinal / quote.parcelas)})` : ''}`
+    );
+    if (settings.chavePix) {
+      paymentMetaParts.push(`Chave PIX: ${settings.chavePix}`);
+    }
+  }
+  doc.text(paymentMetaParts.join('   ·   '), margin, y);
   y += 5.5;
 
   doc.setFont('helvetica', 'bold');

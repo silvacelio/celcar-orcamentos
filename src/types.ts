@@ -103,6 +103,7 @@ export interface WorkshopSettings {
   validadeDiasPadrao: number;
   descontoPixPercent: number;
   parcelasSemJuros: number;
+  mostrarCondicoesPagamento: boolean;
   garantiaPadrao: string;
   condicoesPadrao: string;
 }
@@ -244,11 +245,12 @@ export const DEFAULT_SETTINGS: WorkshopSettings = {
   email: 'contato@celcarfunilaria.com.br',
   instagram: '@celcarfunilaria',
   portfolioUrl: '',
-  chavePix: '35.497.152/0001-26',
+  chavePix: '21994696822',
   responsavelPadrao: 'Celio Evangelista',
   validadeDiasPadrao: 10,
-  descontoPixPercent: 5,
+  descontoPixPercent: 0,
   parcelasSemJuros: 3,
+  mostrarCondicoesPagamento: false,
   garantiaPadrao:
     'Garantia de 12 meses para serviços de pintura e funilaria contra defeitos de aplicação (exceto novas avarias, batidas, produtos químicos agressivos ou desgaste natural). Peças novas seguem a garantia do fabricante.',
   condicoesPadrao:
