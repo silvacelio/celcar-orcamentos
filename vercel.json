@@ -8,5 +8,16 @@
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/analyze-damage.ts": {
+      "maxDuration": 60
+    },
+    "api/market-price.ts": {
+      "maxDuration": 30
+    },
+    "api/improve-message.ts": {
+      "maxDuration": 30
+    }
+  }
 }

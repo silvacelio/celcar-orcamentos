@@ -55,20 +55,19 @@ export function DamagePhotoAnalyzer({ veiculo, onAddItems }: DamagePhotoAnalyzer
     const reader = new FileReader();
     reader.onload = () => {
       const rawDataUrl = String(reader.result || '');
-      // Compress large smartphone photos so uploads stay fast and well under Vercel limits
-      if (file.size <= 1.2 * 1024 * 1024) {
-        setMimeType(file.type || 'image/jpeg');
-        setPreviewUrl(rawDataUrl);
-        return;
-      }
-
       const img = new Image();
       img.onload = () => {
-        const maxSide = 1400;
+        const maxSide = 1024;
+        const needsResize = img.width > maxSide || img.height > maxSide;
+        if (!needsResize && file.size <= 350 * 1024) {
+          setMimeType(file.type || 'image/jpeg');
+          setPreviewUrl(rawDataUrl);
+          return;
+        }
         const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           setMimeType(file.type || 'image/jpeg');
@@ -77,7 +76,7 @@ export function DamagePhotoAnalyzer({ veiculo, onAddItems }: DamagePhotoAnalyzer
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         setMimeType('image/jpeg');
-        setPreviewUrl(canvas.toDataURL('image/jpeg', 0.82));
+        setPreviewUrl(canvas.toDataURL('image/jpeg', 0.78));
       };
       img.onerror = () => {
         setMimeType(file.type || 'image/jpeg');
@@ -107,11 +106,35 @@ export function DamagePhotoAnalyzer({ veiculo, onAddItems }: DamagePhotoAnalyzer
           observacao,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Falha ao analisar a imagem.');
+      const rawText = await res.text();
+      let data: { analysis?: DamageAnalysisResult; error?: string } = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as { analysis?: DamageAnalysisResult; error?: string }) : {};
+      } catch {
+        if (res.status === 413) {
+          throw new Error('A foto ficou grande demais para envio (erro 413). Tente tirar ou escolher outra imagem mais leve.');
+        }
+        if (res.status === 504 || res.status === 502) {
+          throw new Error(
+            `O servidor demorou para responder (erro ${res.status}). Tente clicar em "Analisar avaria na foto" novamente.`
+          );
+        }
+        if (res.status === 404) {
+          throw new Error(
+            'Rota de análise não encontrada no servidor (erro 404). Verifique se a pasta "api" foi publicada no GitHub/Vercel.'
+          );
+        }
+        throw new Error(
+          `Resposta inesperada do servidor (HTTP ${res.status}). Tente novamente em alguns instantes.`
+        );
       }
-      const analysis = data.analysis as DamageAnalysisResult;
+      if (!res.ok) {
+        throw new Error(data.error || `Falha ao analisar a imagem (HTTP ${res.status}).`);
+      }
+      if (!data.analysis) {
+        throw new Error('A análise não retornou dados válidos. Tente novamente.');
+      }
+      const analysis = data.analysis;
       setResult(analysis);
       const initialSel: Record<number, boolean> = {};
       analysis.itensSugeridos.forEach((_, i) => {

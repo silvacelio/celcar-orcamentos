@@ -1,4 +1,4 @@
-import { getGeminiClient, parseBody, type VercelReq, type VercelRes } from './_shared.js';
+import { getGeminiClient, parseBody, parseJsonFromText, type VercelReq, type VercelRes } from './_shared.js';
 
 export default async function handler(req: VercelReq, res: VercelRes) {
   if (req.method !== 'POST') {
@@ -31,6 +31,13 @@ export default async function handler(req: VercelReq, res: VercelRes) {
   const safeMime = allowedMimes.includes(mimeType) ? mimeType : 'image/jpeg';
   const cleanBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
 
+  if (cleanBase64.length > 5_500_000) {
+    res.status(413).json({
+      error: 'A imagem enviada é muito grande. Tente uma foto menor ou tirada pela câmera.',
+    });
+    return;
+  }
+
   try {
     const prompt = [
       'Analise esta foto de avaria automotiva para uma oficina brasileira de funilaria e pintura (Cel-Car).',
@@ -43,7 +50,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       .join('\n');
 
     const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
+      model: 'gemini-3.5-flash-lite',
       system_instruction:
         'Você é um orçamentista sênior de oficina de funilaria e pintura no Brasil. Responda sempre em português do Brasil, de forma objetiva e realista.',
       input: [
@@ -57,7 +64,6 @@ export default async function handler(req: VercelReq, res: VercelRes) {
           text: prompt,
         },
       ],
-      generation_config: { thinking_level: 'low' },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -101,7 +107,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       return;
     }
 
-    const analysis = JSON.parse(rawText);
+    const analysis = parseJsonFromText(rawText);
     res.status(200).json({ analysis });
   } catch (err) {
     console.error('Erro em /api/analyze-damage:', err);
